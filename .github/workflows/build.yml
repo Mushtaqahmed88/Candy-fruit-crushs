@@ -31,8 +31,7 @@ jobs:
             mkdir -p keystore
             openssl rand -hex 16 > keystore/password.txt
             PASS=$(cat keystore/password.txt)
-            keytool -genkeypair -v -keystore keystore/release.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000 \
-              -storepass "$PASS" -keypass "$PASS" -dname "CN=Game Developer, O=Games, C=US"
+            keytool -genkeypair -v -keystore keystore/release.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000 -storepass "$PASS" -keypass "$PASS" -dname "CN=Game Developer, O=Games, C=US"
             git config user.name "game-builder"
             git config user.email "game-builder@users.noreply.github.com"
             git add keystore/release.jks keystore/password.txt
@@ -47,7 +46,8 @@ jobs:
           export KEY_PASSWORD=$(cat "$GITHUB_WORKSPACE/keystore/password.txt")
           cd app/android
           chmod +x gradlew
-          ./gradlew bundleRelease assembleRelease --no-daemon
+          sed -i 's|mavenCentral()|maven { url "https://maven-central.storage-download.googleapis.com/maven2" }; mavenCentral()|g' build.gradle settings.gradle 2>/dev/null || true
+          ./gradlew bundleRelease assembleRelease --no-daemon --max-workers=2
           mkdir -p "$GITHUB_WORKSPACE/out"
           cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/out/"
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/out/"
